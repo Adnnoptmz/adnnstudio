@@ -3,7 +3,8 @@
   const panel=video?.parentElement;
   if(!video||!panel)return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const pause=panel.querySelector('.closing-pause');
+  const pause=panel.querySelector('#reelPlay');
+  const sound=panel.querySelector('#reelSound');
   const expand=panel.querySelector('.closing-expand');
   let manualPause=false,visible=false;
   const dialog=document.createElement('dialog');
@@ -18,8 +19,9 @@
     if(visible&&!manualPause&&!reduced.matches&&!dialog.open&&!document.hidden) video.play().catch(()=>{});
     else video.pause();
   }
-  function label(){pause.textContent=video.paused?'▶':'Ⅱ';pause.setAttribute('aria-label',video.paused?'Play manifesto reel':'Pause manifesto reel');}
-  video.addEventListener('play',label);video.addEventListener('pause',label);label();
+  function label(){pause.classList.toggle('is-playing',!video.paused);pause.setAttribute('aria-label',video.paused?'Play manifesto reel':'Pause manifesto reel');pause.setAttribute('aria-pressed',String(!video.paused));sound.classList.toggle('is-unmuted',!video.muted);sound.setAttribute('aria-label',video.muted?'Unmute video audio':'Mute video audio');sound.setAttribute('aria-pressed',String(!video.muted));}
+  video.addEventListener('play',label);video.addEventListener('pause',label);video.addEventListener('volumechange',label);label();
+  sound.addEventListener('click',()=>{video.muted=!video.muted;video.volume=1;if(!video.muted)video.play().catch(()=>{});label();});
   pause.addEventListener('click',()=>{manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(()=>{});});
   expand.addEventListener('click',()=>{
     video.pause();large.currentTime=video.currentTime;

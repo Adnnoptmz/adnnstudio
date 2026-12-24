@@ -13,18 +13,20 @@
   const close=document.createElement('button');
   close.className='reel-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Close reel');
   const large=document.createElement('video');
-  large.src=video.getAttribute('src');large.controls=true;large.playsInline=true;large.preload='none';large.loop=true;
+  large.controls=true;large.playsInline=true;large.preload='none';large.loop=true;
+  const loadVideo=()=>{if(!video.hasAttribute('src'))video.src=video.dataset.src;};
+  const playVideo=()=>{loadVideo();return video.play().catch(()=>{});};
   dialog.append(close,large);document.body.append(dialog);
   function sync(){
-    if(visible&&!manualPause&&!reduced.matches&&!dialog.open&&!document.hidden) video.play().catch(()=>{});
+    if(visible&&!manualPause&&!reduced.matches&&!dialog.open&&!document.hidden) playVideo();
     else video.pause();
   }
   function label(){pause.classList.toggle('is-playing',!video.paused);pause.setAttribute('aria-label',video.paused?'Play manifesto reel':'Pause manifesto reel');pause.setAttribute('aria-pressed',String(!video.paused));sound.classList.toggle('is-unmuted',!video.muted);sound.setAttribute('aria-label',video.muted?'Unmute video audio':'Mute video audio');sound.setAttribute('aria-pressed',String(!video.muted));}
   video.addEventListener('play',label);video.addEventListener('pause',label);video.addEventListener('volumechange',label);label();
-  sound.addEventListener('click',()=>{video.muted=!video.muted;video.volume=1;if(!video.muted)video.play().catch(()=>{});label();});
-  pause.addEventListener('click',()=>{manualPause=!video.paused;if(manualPause)video.pause();else video.play().catch(()=>{});});
+  sound.addEventListener('click',()=>{video.muted=!video.muted;video.volume=1;if(!video.muted)playVideo();label();});
+  pause.addEventListener('click',()=>{manualPause=!video.paused;if(manualPause)video.pause();else playVideo();});
   expand.addEventListener('click',()=>{
-    video.pause();large.currentTime=video.currentTime;
+    video.pause();if(!large.hasAttribute('src'))large.src=video.dataset.src;large.currentTime=video.currentTime;
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
     large.play().catch(()=>{});close.focus();
   });

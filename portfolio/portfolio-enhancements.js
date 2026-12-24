@@ -5,16 +5,21 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   if(cover&&sound){
     const sync=()=>{sound.classList.toggle('is-unmuted',!cover.muted);sound.setAttribute('aria-pressed',String(!cover.muted));sound.setAttribute('aria-label',cover.muted?'Unmute video audio':'Mute video audio');motion.classList.toggle('is-playing',!cover.paused);motion.setAttribute('aria-label',cover.paused?'Play cover animation':'Pause cover animation');motion.setAttribute('aria-pressed',String(!cover.paused));};
-    let userChoseSound=false,manuallyPaused=false,coverVisible=true;
-    sound.addEventListener('click',()=>{userChoseSound=true;cover.muted=!cover.muted;cover.volume=1;if(!cover.muted)cover.play().catch(()=>{});sync();});
-    motion.addEventListener('click',()=>{manuallyPaused=!cover.paused;if(manuallyPaused)cover.pause();else cover.play().catch(()=>{});});
+    let manuallyPaused=false,coverVisible=false,readyForMotion=false;
+    cover.muted=true;cover.volume=1;
+    const playCover=()=>{if(!cover.getAttribute('src'))cover.src=cover.dataset.src;return cover.play().catch(()=>{});};
+    sound.addEventListener('click',()=>{cover.muted=!cover.muted;cover.volume=1;if(!cover.muted){manuallyPaused=false;playCover();}sync();});
+    motion.addEventListener('click',()=>{manuallyPaused=!cover.paused;if(manuallyPaused)cover.pause();else playCover();});
     ['volumechange','play','pause'].forEach(event=>cover.addEventListener(event,sync));
-    cover.muted=false;cover.volume=1;
-    if(reduced.matches){cover.autoplay=false;cover.pause();}
-    else cover.play().catch(()=>{if(!userChoseSound){cover.muted=true;cover.play().catch(()=>{});}sync();});
-    const syncVisibility=()=>{if(!coverVisible||document.hidden)cover.pause();else if(!manuallyPaused&&!reduced.matches)cover.play().catch(()=>{});};
+    const syncVisibility=()=>{if(!coverVisible||document.hidden||reduced.matches||manuallyPaused)cover.pause();else if(readyForMotion)playCover();};
     if('IntersectionObserver' in window)new IntersectionObserver(entries=>{coverVisible=entries[0].isIntersecting;syncVisibility();},{threshold:.05}).observe(cover);
+    else coverVisible=true;
     document.addEventListener('visibilitychange',syncVisibility);
+    reduced.addEventListener?.('change',syncVisibility);
+    // The full-resolution source starts after the lightweight cover poster gets a chance to paint.
+    const poster=new Image();poster.fetchPriority='high';poster.src=cover.poster;
+    Promise.race([poster.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,600))])
+      .then(()=>requestAnimationFrame(()=>{readyForMotion=true;syncVisibility();}));
     sync();
     // Keep the elastic feel inside the cover, without moving the page off its background.
     let startY=null,reset;
